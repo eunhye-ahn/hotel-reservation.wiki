@@ -1,0 +1,1 @@
+ fail-on-unknown-properties: true + @Valid 조합
