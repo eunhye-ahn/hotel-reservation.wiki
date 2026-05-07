@@ -1,6 +1,3 @@
-# 멱등키 (Idempotency Key) & Redis Object 직렬화 설정
-
----
 
 ## 1. 멱등키란?
 
@@ -18,7 +15,7 @@
 ---
 
 ## 2. Redis 저장 구조
-
+```
 key   : idempotency:{reservationKey}
 value : {
     status      : processing | completed | failed
@@ -27,11 +24,11 @@ value : {
     createdAt   : 생성 시간
 }
 TTL : 24시간
-
+```
 ---
 
 ## 3. 흐름
-
+```
 클라이언트가 reservationKey(UUID) 생성
         ↓
 POST /v1/reservations 요청
@@ -48,11 +45,11 @@ tryProcessing() - Redis SET NX 선점 시도
         ├── processing       → 409 (처리 중)
         ├── completed        → 200 (이전 결과 반환)
         └── failed           → 500
-
+```
 ---
 
 ## 4. SET NX가 동시성을 해결하는 이유
-
+```
 요청A ──┐
         ├──→ SET idempotency:abc "processing" NX
 요청B ──┘
@@ -63,26 +60,26 @@ tryProcessing() - Redis SET NX 선점 시도
 
 Redis는 싱글스레드 → SET NX가 원자적으로 실행
 → "둘 다 OK"가 절대 나올 수 없음
-
+```
 ---
 
 ## 5. 3중 방어선
-
+```
 Redis SET NX  → 중복 요청 조기 차단
 낙관적 락     → 동시 수정 충돌 감지
 DB UNIQUE     → 최후 방어선 (Redis 죽어도 중복 저장 방지)
 
 각자 막는 케이스가 달라서 역할이 겹치지 않음
-
+```
 ---
 
 ## 6. Redis Object 직렬화 설정
 
 ### 왜 설정이 필요한가?
-
+```
 RedisTemplate<String, String> → Spring Boot 자동생성
 RedisTemplate<String, Object> → 직접 빈 등록 필요 + 직렬화 설정 필요
-
+```
 ---
 
 ### 막혔던 흐름과 해결
